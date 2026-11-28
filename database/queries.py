@@ -101,7 +101,7 @@ def get_summary_stats(user_id, start_date=None, end_date=None):
 
 
 def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
-    """Return list of dicts: date, description, category, amount (newest first).
+    """Return list of dicts: id, date, description, category, amount (newest first).
 
     Limit defaults to 10. Returns empty list if user has no expenses.
 
@@ -111,7 +111,7 @@ def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
     db = get_db()
 
     query = """
-        SELECT date, description, category, amount
+        SELECT id, date, description, category, amount
         FROM expenses
         WHERE user_id = ?
     """
@@ -191,3 +191,36 @@ def insert_expense(user_id, amount, category, date, description):
     )
     db.commit()
     return cursor.lastrowid
+
+
+def get_expense_by_id(expense_id, user_id):
+    """Return the expense row matching ``expense_id`` and ``user_id``, or ``None``.
+
+    Ownership is enforced: the query scopes to ``id = ? AND user_id = ?`` so a user
+    can only fetch their own expenses. Returns ``None`` if not found or not owned.
+    """
+    db = get_db()
+    row = db.execute(
+        "SELECT id, user_id, amount, category, date, description "
+        "FROM expenses WHERE id = ? AND user_id = ?",
+        (expense_id, user_id),
+    ).fetchone()
+    return row
+
+
+def update_expense(expense_id, user_id, amount, category, date, description):
+    """Update an existing expense row, scoped to both ``id`` and ``user_id`` for ownership safety.
+
+    Returns the number of rows updated (always 0 or 1).
+    """
+    db = get_db()
+    cursor = db.execute(
+        """
+        UPDATE expenses
+        SET amount = ?, category = ?, date = ?, description = ?
+        WHERE id = ? AND user_id = ?
+        """,
+        (amount, category, date, description, expense_id, user_id),
+    )
+    db.commit()
+    return cursor.rowcount

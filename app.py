@@ -21,6 +21,8 @@ from database.queries import (
     get_summary_stats,
     get_user_by_id as get_user_profile,
     insert_expense,
+    get_expense_by_id,
+    update_expense,
 )
 
 EXPENSE_CATEGORIES = [
@@ -105,6 +107,58 @@ def _parse_date(value):
     except ValueError:
         return None
     return value
+
+
+def _validate_expense_form(form):
+    """Validate the shared expense form fields (used by add and edit).
+
+    Returns ``(error, values)``. ``error`` is ``None`` when validation passes,
+    otherwise an error message string. ``values`` always contains a
+    ``form_values`` dict for re-rendering the form, plus the parsed
+    ``amount`` / ``category`` / ``date`` / ``description`` to persist on success.
+    """
+    amount_raw = form.get("amount", "").strip()
+    category = form.get("category", "").strip()
+    date_value = form.get("date", "").strip()
+    description = form.get("description", "").strip()
+
+    form_values = {
+        "amount": amount_raw,
+        "category": category,
+        "date": date_value,
+        "description": description,
+    }
+
+    error = None
+    amount = None
+    parsed_date = None
+
+    # Amount: required, positive number.
+    try:
+        amount = float(amount_raw)
+    except ValueError:
+        amount = None
+    if amount is None or amount <= 0:
+        error = "Please enter a valid amount greater than 0."
+    elif category not in EXPENSE_CATEGORIES:
+        error = "Please select a valid category."
+    elif description and len(description) > 200:
+        error = "Description must be 200 characters or less."
+
+    if error is None:
+        # Date: required, valid YYYY-MM-DD.
+        parsed_date = _parse_date(date_value)
+        if parsed_date is None:
+            error = "Please enter a valid date."
+
+    values = {
+        "amount": amount,
+        "category": category,
+        "date": parsed_date,
+        "description": description or None,
+        "form_values": form_values,
+    }
+    return error, values
 
 
 @app.route("/")
@@ -278,55 +332,23 @@ def analytics():
 def add_expense():
     """Add a new expense — GET renders the form, POST validates & inserts."""
     if request.method == "POST":
-        amount_raw = request.form.get("amount", "").strip()
-        category = request.form.get("category", "").strip()
-        date_value = request.form.get("date", "").strip()
-        description = request.form.get("description", "").strip()
-
-        form_values = {
-            "amount": amount_raw,
-            "category": category,
-            "date": date_value,
-            "description": description,
-        }
-
-        error = None
-        amount = None
-        parsed_date = None
-        description_value = None
-
-        # Validate amount: required, positive number.
-        try:
-            amount = float(amount_raw)
-        except ValueError:
-            amount = None
-        if amount is None or amount <= 0:
-            error = "Please enter a valid amount greater than 0."
-        elif category not in EXPENSE_CATEGORIES:
-            error = "Please select a valid category."
-        elif description and len(description) > 200:
-            error = "Description must be 200 characters or less."
-
+        error, values = _validate_expense_form(request.form)
         if error is None:
-            # Validate date: required, valid YYYY-MM-DD.
-            parsed_date = _parse_date(date_value)
-            if parsed_date is None:
-                error = "Please enter a valid date."
-
-        if error is None:
-            # Description is optional; store blank as NULL.
-            description_value = description or None
-            insert_expense(g.user["id"], amount, category, parsed_date, description_value)
+            insert_expense(
+                g.user["id"],
+                values["amount"],
+                values["category"],
+                values["date"],
+                values["description"],
+            )
             flash("Expense added successfully!")
             return redirect(url_for("profile"))
 
-        # Validation failed — re-render the form with the error and the
-        # previously submitted values preserved.
         flash(error)
         return render_template(
             "add_expense.html",
             categories=EXPENSE_CATEGORIES,
-            form_values=form_values,
+            form_values=values["form_values"],
         )
 
     # GET: render an empty form, defaulting the date to today.
@@ -342,9 +364,48 @@ def add_expense():
     )
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    """Edit an existing expense — GET renders the form, POST validates & updates."""
+    expense = get_expense_by_id(id, g.user["id"])
+    if expense is None:
+        abort(404)
+
+    if request.method == "POST":
+        error, values = _validate_expense_form(request.form)
+        if error is None:
+            update_expense(
+                id,
+                g.user["id"],
+                values["amount"],
+                values["category"],
+                values["date"],
+                values["description"],
+            )
+            flash("Expense updated successfully!")
+            return redirect(url_for("profile"))
+
+        flash(error)
+        return render_template(
+            "edit_expense.html",
+            expense=expense,
+            categories=EXPENSE_CATEGORIES,
+            form_values=values["form_values"],
+        )
+
+    # GET: render the form pre-populated with the expense's current values.
+    return render_template(
+        "edit_expense.html",
+        expense=expense,
+        categories=EXPENSE_CATEGORIES,
+        form_values={
+            "amount": expense["amount"],
+            "category": expense["category"],
+            "date": expense["date"],
+            "description": expense["description"] or "",
+        },
+    )
 
 
 @app.route("/expenses/<int:id>/delete")
