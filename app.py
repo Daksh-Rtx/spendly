@@ -23,6 +23,7 @@ from database.queries import (
     insert_expense,
     get_expense_by_id,
     update_expense,
+    delete_expense,
 )
 
 EXPENSE_CATEGORIES = [
@@ -408,9 +409,23 @@ def edit_expense(id):
     )
 
 
-@app.route("/expenses/<int:id>/delete")
-def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+@app.route("/expenses/<int:id>/delete", methods=["GET", "POST"])
+@login_required
+def delete_expense_route(id):
+    """Delete an expense — GET shows confirmation, POST performs the delete."""
+    expense = get_expense_by_id(id, g.user["id"])
+    if expense is None:
+        abort(404)
+
+    if request.method == "POST":
+        deleted = delete_expense(id, g.user["id"])
+        if deleted == 0:
+            abort(404)
+        flash("Expense deleted successfully!")
+        return redirect(url_for("profile"))
+
+    # GET: render confirmation page
+    return render_template("delete_expense.html", expense=expense)
 
 
 if __name__ == "__main__":

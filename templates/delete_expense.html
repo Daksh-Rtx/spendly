@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Expense — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/add_expense.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="expense-page">
+    <div class="expense-inner">
+
+        <div class="expense-header">
+            <h1 class="expense-title">Delete expense</h1>
+            <p class="expense-subtitle">This action cannot be undone</p>
+        </div>
+
+        <div class="expense-card">
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                <div class="form-error">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <p class="delete-warning">
+                Are you sure you want to delete this expense?
+            </p>
+
+            <div class="expense-summary">
+                <div class="summary-row">
+                    <span class="summary-label">Date</span>
+                    <span class="summary-value">{{ expense.date }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Category</span>
+                    <span class="summary-value">
+                        <span class="cat-badge cat-badge--{{ expense.category | lower }}">
+                            {{ expense.category }}
+                        </span>
+                    </span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Description</span>
+                    <span class="summary-value">{{ expense.description or '—' }}</span>
+                </div>
+                <div class="summary-row summary-row--amount">
+                    <span class="summary-label">Amount</span>
+                    <span class="summary-value summary-amount">₹{{ "%.2f"|format(expense.amount) }}</span>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('delete_expense_route', id=expense.id) }}">
+                <button type="submit" class="btn-danger btn-submit">Delete expense</button>
+            </form>
+        </div>
+
+        <p class="expense-switch">
+            <a href="{{ url_for('profile') }}" class="btn-ghost">Cancel</a>
+        </p>
+
+    </div>
+</div>
+{% endblock %}
