@@ -85,6 +85,70 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Delete-confirmation page styles                                      */
+/* ------------------------------------------------------------------ */
+
+.delete-warning {
+    background: var(--danger-light);
+    color: var(--danger);
+    border: 1px solid #f5c6c2;
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    margin-bottom: 1.25rem;
+    text-align: center;
+}
+
+.expense-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: var(--paper);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+}
+
+.summary-label {
+    color: var(--ink-soft);
+    font-weight: 500;
+}
+
+.summary-value {
+    color: var(--ink-soft);
+    text-align: right;
+    min-width: 60px;
+}
+
+.summary-row--amount .summary-value,
+.summary-amount {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+/* The .expense-switch a rule would otherwise override the ghost button's
+   color — scope a stronger rule so Cancel keeps its button styling. */
+.expense-switch a.btn-ghost {
+    color: var(--ink-soft);
+}
+
+.expense-switch a.btn-ghost:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+}
+
+/* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 
