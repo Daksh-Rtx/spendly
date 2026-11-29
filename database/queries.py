@@ -224,3 +224,22 @@ def update_expense(expense_id, user_id, amount, category, date, description):
     )
     db.commit()
     return cursor.rowcount
+
+
+def delete_expense(expense_id, user_id):
+    """Delete an expense row scoped to ``id`` and ``user_id`` for ownership safety.
+
+    Returns the number of rows deleted (always 0 or 1). Returns 0 when the
+    expense does not exist or belongs to another user — callers should treat
+    that as a 404.
+    """
+    db = get_db()
+    cursor = db.execute(
+        """
+        DELETE FROM expenses
+        WHERE id = ? AND user_id = ?
+        """,
+        (expense_id, user_id),
+    )
+    db.commit()
+    return cursor.rowcount
