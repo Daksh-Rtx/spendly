@@ -15,8 +15,19 @@ from flask import g
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # SQLite database file lives at the project root.
+# Allow overriding via DATABASE_PATH env var (e.g., for Railway volumes at /data/app.db)
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATABASE = os.path.join(PROJECT_ROOT, "spendly.db")
+
+_db_path = os.environ.get("DATABASE_PATH")
+if _db_path:
+    DATABASE = _db_path
+else:
+    DATABASE = os.path.join(PROJECT_ROOT, "spendly.db")
+
+# Ensure the database directory exists (useful when DATABASE_PATH points to a volume)
+db_dir = os.path.dirname(DATABASE)
+if db_dir and not os.path.exists(db_dir):
+    os.makedirs(db_dir, exist_ok=True)
 
 
 def get_db():
